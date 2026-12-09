@@ -3,7 +3,7 @@
 # Build context is the repository root: `docker build -f apps/cloud/Dockerfile .`
 
 # Pinned by digest so the base image never moves under this pipeline.
-FROM node:24.22.3-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS base
+FROM node:24.23.0-alpine@sha256:c20202e30389495313c0525dea9595a486ff2b09dda6bdf40bf95706e2498a54 AS base
 RUN corepack enable
 WORKDIR /repo
 
