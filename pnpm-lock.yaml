@@ -84,8 +84,8 @@ importers:
         specifier: ^1.64.1
         version: 1.64.1
       railway:
-        specifier: 3.16.0
-        version: 3.16.0
+        specifier: 3.26.0
+        version: 3.26.0(@opentelemetry/api@1.9.1)
       testcontainers:
         specifier: ^12.2.2
         version: 12.2.2(supports-color@10.2.2)
@@ -5456,10 +5456,15 @@ packages:
     resolution: {integrity: sha512-WuyALRjWPDGtt/wzJiadO5AXY+8hZ80hVpe6MyivgraREW751X3SbhRvG3eLKOYN+8VEvqLcf3wdnt44Z4S4SA==}
     engines: {node: '>=10'}
 
-  railway@3.16.0:
-    resolution: {integrity: sha512-//vKXubZpO07iJgNyoS+9Ee3pKk+3wE+0KAJPI28GuSKqXG30UeWT4xBkkd6TYuZ4HNh7QPvkVR72Swbmq5kXw==}
+  railway@3.26.0:
+    resolution: {integrity: sha512-LWDtwNAtTUtIy8yvMi7TS4bufppUvJ5fD3TTbxRd/mYjCNBfkeIKo9d9EYWwMq+IRIqR+TPCgnGKMBJ0rYAiLA==}
     engines: {node: '>=22'}
     hasBin: true
+    peerDependencies:
+      '@opentelemetry/api': ^1.9.0
+    peerDependenciesMeta:
+      '@opentelemetry/api':
+        optional: true
 
   rc-config-loader@4.1.4:
     resolution: {integrity: sha512-3GiwEzklkbXTDp52UR5nT8iXgYAx1V9ZG/kDZT7p60u2GCv2XTwQq4NzinMoMpNtXhmt3WkhYXcj6HH8HdwCEQ==}
@@ -11199,10 +11204,12 @@ snapshots:
 
   quick-lru@5.1.1: {}
 
-  railway@3.16.0:
+  railway@3.26.0(@opentelemetry/api@1.9.1):
     dependencies:
       '@graphql-typed-document-node/core': 3.2.0(graphql@16.14.2)
       graphql: 16.14.2
+    optionalDependencies:
+      '@opentelemetry/api': 1.9.1
 
   rc-config-loader@4.1.4(supports-color@10.2.2):
     dependencies:
