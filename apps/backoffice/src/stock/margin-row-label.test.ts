@@ -10,7 +10,8 @@ const row = {
   cost: 0,
   margin: 0,
   marginTenthsOfPercent: null,
-  incompleteSales: 0,
+  salesWithoutCost: 0,
+  amountWithoutCost: 0,
 };
 
 test("names the margin of products with no category", () => {

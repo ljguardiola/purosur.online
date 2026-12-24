@@ -28,12 +28,13 @@ test("has a Resumen sheet with the period, the register, the grouping and the fi
       [cell.text("Costo"), cell.money(670_000)],
       [cell.text("Margen"), cell.money(330_000)],
       [cell.text("Margen %"), cell.percent(33)],
-      [cell.text("Ventas con costo incompleto"), cell.count(2)],
+      [cell.text("Ventas sin costo"), cell.count(3)],
+      [cell.text("Vendido sin costo"), cell.money(62_000)],
     ],
   });
 });
 
-test("has a sheet named after the grouping with each category's amount sold, cost, incomplete sales and margin", () => {
+test("has a sheet named after the grouping with each category's amount sold, cost, sales without cost and margin", () => {
   const sheets = marginReportSpreadsheet(
     categoryMarginReport,
     categoryMarginReport.rows,
@@ -42,13 +43,22 @@ test("has a sheet named after the grouping with each category's amount sold, cos
 
   expect(sheets[1]).toEqual({
     name: "Por categoría",
-    header: ["Categoría", "Vendido", "Costo", "Costo incompleto (ventas)", "Margen", "Margen %"],
+    header: [
+      "Categoría",
+      "Vendido",
+      "Costo",
+      "Ventas sin costo",
+      "Vendido sin costo",
+      "Margen",
+      "Margen %",
+    ],
     rows: [
       [
         cell.text("Almacén › Dulces"),
         cell.money(410_000),
         cell.money(250_000),
         cell.count(0),
+        cell.money(0),
         cell.money(160_000),
         cell.percent(39),
       ],
@@ -57,6 +67,7 @@ test("has a sheet named after the grouping with each category's amount sold, cos
         cell.money(300_000),
         cell.money(180_000),
         cell.count(2),
+        cell.money(50_000),
         cell.money(120_000),
         cell.percent(40),
       ],
@@ -64,7 +75,8 @@ test("has a sheet named after the grouping with each category's amount sold, cos
         cell.text("Bebidas"),
         cell.money(190_000),
         cell.money(200_000),
-        cell.count(0),
+        cell.count(1),
+        cell.money(12_000),
         cell.money(-10_000),
         cell.percent(-5.3),
       ],
@@ -73,6 +85,7 @@ test("has a sheet named after the grouping with each category's amount sold, cos
         cell.money(100_000),
         cell.money(40_000),
         cell.count(0),
+        cell.money(0),
         cell.money(60_000),
         cell.percent(60),
       ],
@@ -95,14 +108,17 @@ test("names each product with its brand and net content under the Por producto s
   ]);
 });
 
-test("counts no sale with an incomplete cost when every cost is known", () => {
+test("reports no sales without cost when every cost is known", () => {
   const [summary] = marginReportSpreadsheet(
     completeMarginReport,
     completeMarginReport.rows,
     "Todas",
   ).sheets;
 
-  expect(summary?.rows.at(-1)).toEqual([cell.text("Ventas con costo incompleto"), cell.count(0)]);
+  expect(summary?.rows.slice(-2)).toEqual([
+    [cell.text("Ventas sin costo"), cell.count(0)],
+    [cell.text("Vendido sin costo"), cell.money(0)],
+  ]);
 });
 
 test("writes only the rows it is given, in their order", () => {
