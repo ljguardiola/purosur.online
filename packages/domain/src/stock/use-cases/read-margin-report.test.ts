@@ -60,7 +60,8 @@ describe("readMarginReport", () => {
           cost: 5_000,
           margin: 4_000,
           marginTenthsOfPercent: 444,
-          incompleteSales: 0,
+          salesWithoutCost: 0,
+          amountWithoutCost: 0,
         },
       ],
       totals: {
@@ -68,7 +69,8 @@ describe("readMarginReport", () => {
         cost: 5_000,
         margin: 4_000,
         marginTenthsOfPercent: 444,
-        incompleteSales: 0,
+        salesWithoutCost: 0,
+        amountWithoutCost: 0,
       },
     });
     expect(reader.productReads).toEqual([
@@ -139,7 +141,8 @@ describe("readMarginReport", () => {
       cost: 0,
       margin: 0,
       marginTenthsOfPercent: null,
-      incompleteSales: 0,
+      salesWithoutCost: 0,
+      amountWithoutCost: 0,
     });
   });
 });

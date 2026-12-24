@@ -48,6 +48,9 @@ function line(overrides: Partial<MarginSaleLine> = {}): MarginSaleLine {
   };
 }
 
+const NOTHING_COUNTED = { amount: 0, cost: 0, margin: 0 };
+const ONE_SALE_LEFT_OUT = { salesWithoutCost: 1, amountWithoutCost: 9_000 };
+
 describe("marginReport", () => {
   it("reports no rows and zero totals without sold lines", () => {
     expect(marginReport([])).toEqual({
@@ -57,7 +60,8 @@ describe("marginReport", () => {
         cost: 0,
         margin: 0,
         marginTenthsOfPercent: null,
-        incompleteSales: 0,
+        salesWithoutCost: 0,
+        amountWithoutCost: 0,
       },
     });
   });
@@ -75,7 +79,8 @@ describe("marginReport", () => {
         cost: 10_000,
         margin: -1_000,
         marginTenthsOfPercent: -111,
-        incompleteSales: 0,
+        salesWithoutCost: 0,
+        amountWithoutCost: 0,
       },
     ]);
     expect(report.totals).toEqual({
@@ -83,7 +88,8 @@ describe("marginReport", () => {
       cost: 10_000,
       margin: -1_000,
       marginTenthsOfPercent: -111,
-      incompleteSales: 0,
+      salesWithoutCost: 0,
+      amountWithoutCost: 0,
     });
   });
 
@@ -141,7 +147,7 @@ describe("marginReport", () => {
       }),
     ]);
 
-    expect(report.rows[0]).toMatchObject({ amount: 0, cost: 0, margin: 0, incompleteSales: 0 });
+    expect(report.rows[0]).toMatchObject({ amount: 0, cost: 0, margin: 0, salesWithoutCost: 0 });
   });
 
   it("keeps the cost of a line whose unit was exchanged for one of the same lot", () => {
@@ -190,7 +196,7 @@ describe("marginReport", () => {
       }),
     ]);
 
-    expect(report.rows[0]).toMatchObject({ cost: 12_000, margin: -3_000, incompleteSales: 0 });
+    expect(report.rows[0]).toMatchObject({ cost: 12_000, margin: -3_000, salesWithoutCost: 0 });
   });
 
   it("values a sale made before a cost correction at the cost the lot had and one made after at the corrected cost", () => {
@@ -234,7 +240,7 @@ describe("marginReport", () => {
       }),
     ]);
 
-    expect(report.rows[0]).toMatchObject({ amount: 0, cost: 0, margin: 0, incompleteSales: 0 });
+    expect(report.rows[0]).toMatchObject({ amount: 0, cost: 0, margin: 0, salesWithoutCost: 0 });
   });
 
   it("reverses part of a sale made before a correction at the old cost when it comes back after it", () => {
@@ -266,7 +272,7 @@ describe("marginReport", () => {
       }),
     ]);
 
-    expect(report.rows[0]).toMatchObject({ cost: 9_000, incompleteSales: 0 });
+    expect(report.rows[0]).toMatchObject({ cost: 9_000, salesWithoutCost: 0 });
   });
 
   it("keeps the old cost of a sale and the corrected cost of an exchange of the same lot apart", () => {
@@ -286,7 +292,7 @@ describe("marginReport", () => {
     expect(report.rows[0]).toMatchObject({ cost: 5_000 + 9_000 });
   });
 
-  it("credits a return no more than its sale took at the cost the return is valued at", () => {
+  it("leaves out a line whose return is valued at a cost its sale never took from the lot", () => {
     const report = marginReport([
       line({
         allocations: [
@@ -296,7 +302,7 @@ describe("marginReport", () => {
       }),
     ]);
 
-    expect(report.rows[0]).toMatchObject({ cost: 9_000, incompleteSales: 1 });
+    expect(report.rows[0]).toMatchObject({ ...NOTHING_COUNTED, ...ONE_SALE_LEFT_OUT });
   });
 
   it("values a return whose line has no sale movement at the instant it came back", () => {
@@ -314,10 +320,10 @@ describe("marginReport", () => {
       }),
     ]);
 
-    expect(report.rows[0]).toMatchObject({ cost: 0, incompleteSales: 0 });
+    expect(report.rows[0]).toMatchObject({ cost: 0, salesWithoutCost: 0 });
   });
 
-  it("values a sale line whose lot cost is unknown at no cost however it was corrected", () => {
+  it("leaves out a line whose lot cost is unknown however the lot's cost was corrected", () => {
     const report = marginReport([
       line({
         allocations: [
@@ -326,37 +332,34 @@ describe("marginReport", () => {
       }),
     ]);
 
-    expect(report.rows[0]).toMatchObject({ cost: 0, incompleteSales: 1 });
+    expect(report.rows[0]).toMatchObject({ ...NOTHING_COUNTED, ...ONE_SALE_LEFT_OUT });
   });
 
-  it("values a line whose sale took from no lot at no cost and flags the sale", () => {
+  it("leaves out a line whose sale took from no lot", () => {
     const report = marginReport([line({ allocations: [] })]);
 
-    expect(report.rows[0]).toMatchObject({
-      amount: 9_000,
-      cost: 0,
-      margin: 9_000,
-      incompleteSales: 1,
+    expect(report.rows[0]).toMatchObject({ ...NOTHING_COUNTED, ...ONE_SALE_LEFT_OUT });
+    expect(report.totals).toEqual({
+      ...NOTHING_COUNTED,
+      marginTenthsOfPercent: null,
+      ...ONE_SALE_LEFT_OUT,
     });
-    expect(report.totals.incompleteSales).toBe(1);
   });
 
-  it("credits no cost for a return its sale never took from a lot, and flags the sale", () => {
+  it("leaves out a line with a return its sale never took from a lot", () => {
     const report = marginReport([
       line({ amount: 0, allocations: [allocation({ movementKind: "return", quantity: 1_000 })] }),
     ]);
 
-    expect(report.rows[0]).toMatchObject({ amount: 0, cost: 0, margin: 0, incompleteSales: 1 });
     expect(report.totals).toEqual({
-      amount: 0,
-      cost: 0,
-      margin: 0,
+      ...NOTHING_COUNTED,
       marginTenthsOfPercent: null,
-      incompleteSales: 1,
+      salesWithoutCost: 1,
+      amountWithoutCost: 0,
     });
   });
 
-  it("leaves a lot with an unknown cost out of the cost and flags the sale", () => {
+  it("leaves out the whole line when any of its quantity came from a lot with an unknown cost", () => {
     const report = marginReport([
       line({
         allocations: [
@@ -366,8 +369,7 @@ describe("marginReport", () => {
       }),
     ]);
 
-    expect(report.rows[0]).toMatchObject({ amount: 9_000, cost: 5_000, margin: 4_000 });
-    expect(report.rows[0]?.incompleteSales).toBe(1);
+    expect(report.rows[0]).toMatchObject({ ...NOTHING_COUNTED, ...ONE_SALE_LEFT_OUT });
   });
 
   it("treats a technical lot as unknown even when it carries a cost", () => {
@@ -375,7 +377,7 @@ describe("marginReport", () => {
       line({ allocations: [allocation({ quantity: -1_000, technical: true })] }),
     ]);
 
-    expect(report.rows[0]).toMatchObject({ cost: 0, incompleteSales: 1 });
+    expect(report.rows[0]).toMatchObject({ ...NOTHING_COUNTED, ...ONE_SALE_LEFT_OUT });
   });
 
   it("treats a lot flagged incomplete as unknown even when it carries a cost", () => {
@@ -383,10 +385,10 @@ describe("marginReport", () => {
       line({ allocations: [allocation({ quantity: -1_000, costIncomplete: true })] }),
     ]);
 
-    expect(report.rows[0]).toMatchObject({ cost: 0, incompleteSales: 1 });
+    expect(report.rows[0]).toMatchObject({ ...NOTHING_COUNTED, ...ONE_SALE_LEFT_OUT });
   });
 
-  it("flags a sale by the lots its sale movement took from, even when everything came back", () => {
+  it("counts a sale as left out by the lots its sale movement took from, even when everything came back", () => {
     const report = marginReport([
       line({
         amount: 0,
@@ -397,10 +399,10 @@ describe("marginReport", () => {
       }),
     ]);
 
-    expect(report.rows[0]?.incompleteSales).toBe(1);
+    expect(report.totals).toMatchObject({ salesWithoutCost: 1, amountWithoutCost: 0 });
   });
 
-  it("credits no cost for a return on a lot its sale never took from, and flags the sale", () => {
+  it("leaves out a line with a return on a lot its sale never took from", () => {
     const report = marginReport([
       line({
         allocations: [
@@ -410,10 +412,10 @@ describe("marginReport", () => {
       }),
     ]);
 
-    expect(report.rows[0]).toMatchObject({ cost: 5_000, incompleteSales: 1 });
+    expect(report.rows[0]).toMatchObject({ ...NOTHING_COUNTED, ...ONE_SALE_LEFT_OUT });
   });
 
-  it("credits a return on a lot its sale took from no more than the sale took there", () => {
+  it("leaves out a line that returned more to a lot than its sale took from it", () => {
     const report = marginReport([
       line({
         allocations: [
@@ -423,32 +425,84 @@ describe("marginReport", () => {
       }),
     ]);
 
-    expect(report.rows[0]).toMatchObject({ cost: 0, incompleteSales: 1 });
+    expect(report.rows[0]).toMatchObject({ ...NOTHING_COUNTED, ...ONE_SALE_LEFT_OUT });
   });
 
-  it("counts a sale once in a row however many of its lines are incomplete", () => {
-    const incomplete = [allocation({ quantity: -1_000, costIncomplete: true })];
-
+  it("computes the margin over the lines with a known cost and reports the others apart", () => {
     const report = marginReport([
-      line({ saleId: "sale-1", allocations: incomplete }),
-      line({ saleId: "sale-1", allocations: incomplete }),
-      line({ saleId: "sale-2", allocations: incomplete }),
+      line({
+        saleId: "sale-1",
+        amount: 100_000,
+        allocations: [
+          allocation({ quantity: -1_000, cost: { totalCents: 60_000, quantity: 1_000 } }),
+        ],
+      }),
+      line({
+        saleId: "sale-2",
+        amount: 50_000,
+        allocations: [allocation({ quantity: -1_000, cost: null, costIncomplete: true })],
+      }),
     ]);
 
-    expect(report.rows[0]?.incompleteSales).toBe(2);
-    expect(report.totals.incompleteSales).toBe(2);
+    expect(report.totals).toEqual({
+      amount: 100_000,
+      cost: 60_000,
+      margin: 40_000,
+      marginTenthsOfPercent: 400,
+      salesWithoutCost: 1,
+      amountWithoutCost: 50_000,
+    });
   });
 
-  it("counts a sale once in the totals when its incomplete lines fall in different rows", () => {
-    const incomplete = [allocation({ quantity: -1_000, costIncomplete: true })];
-
+  it("counts the line with a known cost of a sale whose other line is left out", () => {
     const report = marginReport([
-      line({ saleId: "sale-1", id: "p1", allocations: incomplete }),
-      line({ saleId: "sale-1", id: "p2", path: ["Sal"], allocations: incomplete }),
+      line({ amount: 9_000 }),
+      line({ amount: 500, allocations: [allocation({ quantity: -1_000, technical: true })] }),
     ]);
 
-    expect(report.rows.map((row) => row.incompleteSales)).toEqual([1, 1]);
-    expect(report.totals.incompleteSales).toBe(1);
+    expect(report.rows[0]).toMatchObject({
+      amount: 9_000,
+      cost: 5_000,
+      margin: 4_000,
+      salesWithoutCost: 1,
+      amountWithoutCost: 500,
+    });
+  });
+
+  it("leaves out a line whose lot has no cost even when the lot is not flagged incomplete", () => {
+    const report = marginReport([
+      line({ allocations: [allocation({ quantity: -1_000, cost: null })] }),
+    ]);
+
+    expect(report.rows[0]).toMatchObject({ ...NOTHING_COUNTED, ...ONE_SALE_LEFT_OUT });
+  });
+
+  it("counts a sale once in a row however many of its lines are left out, adding their amounts", () => {
+    const unknown = [allocation({ quantity: -1_000, costIncomplete: true })];
+
+    const report = marginReport([
+      line({ saleId: "sale-1", amount: 100, allocations: unknown }),
+      line({ saleId: "sale-1", amount: 200, allocations: unknown }),
+      line({ saleId: "sale-2", amount: 400, allocations: unknown }),
+    ]);
+
+    expect(report.rows[0]).toMatchObject({ salesWithoutCost: 2, amountWithoutCost: 700 });
+    expect(report.totals).toMatchObject({ salesWithoutCost: 2, amountWithoutCost: 700 });
+  });
+
+  it("counts a sale once in the totals when its left out lines fall in different rows", () => {
+    const unknown = [allocation({ quantity: -1_000, costIncomplete: true })];
+
+    const report = marginReport([
+      line({ saleId: "sale-1", id: "p1", amount: 100, allocations: unknown }),
+      line({ saleId: "sale-1", id: "p2", path: ["Sal"], amount: 200, allocations: unknown }),
+    ]);
+
+    expect(report.rows.map((row) => [row.salesWithoutCost, row.amountWithoutCost])).toEqual([
+      [1, 200],
+      [1, 100],
+    ]);
+    expect(report.totals).toMatchObject({ salesWithoutCost: 1, amountWithoutCost: 300 });
   });
 
   it("groups the lines by id, adding amounts and costs, and sorts the largest amount first", () => {
@@ -484,7 +538,8 @@ describe("marginReport", () => {
       cost: 4_000,
       margin: 4_000,
       marginTenthsOfPercent: 500,
-      incompleteSales: 0,
+      salesWithoutCost: 0,
+      amountWithoutCost: 0,
     });
   });
 
@@ -593,7 +648,8 @@ describe("marginReport", () => {
         cost: 10_000,
         margin: -9_700,
         marginTenthsOfPercent: -32_333,
-        incompleteSales: 0,
+        salesWithoutCost: 0,
+        amountWithoutCost: 0,
       },
     ]);
   });
