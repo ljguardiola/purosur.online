@@ -44,7 +44,8 @@ describe("marginReportSchema", () => {
         cost: 40_000,
         margin: -4_000,
         marginTenthsOfPercent: -111,
-        incompleteSales: 2,
+        salesWithoutCost: 2,
+        amountWithoutCost: 12000,
       },
       {
         id: null,
@@ -55,7 +56,8 @@ describe("marginReportSchema", () => {
         cost: 0,
         margin: 500,
         marginTenthsOfPercent: 1_000,
-        incompleteSales: 0,
+        salesWithoutCost: 0,
+        amountWithoutCost: 0,
       },
     ],
     totals: {
@@ -63,7 +65,8 @@ describe("marginReportSchema", () => {
       cost: 40_000,
       margin: -3_500,
       marginTenthsOfPercent: -96,
-      incompleteSales: 2,
+      salesWithoutCost: 2,
+      amountWithoutCost: 12000,
     },
   };
 
@@ -92,7 +95,8 @@ describe("marginReportSchema", () => {
   it.each([
     "brandName",
     "netContent",
-    "incompleteSales",
+    "salesWithoutCost",
+    "amountWithoutCost",
     "cost",
     "margin",
     "marginTenthsOfPercent",
@@ -122,7 +126,14 @@ describe("marginReportSchema", () => {
     const empty = {
       ...report,
       rows: [],
-      totals: { amount: 0, cost: 0, margin: 0, marginTenthsOfPercent: null, incompleteSales: 0 },
+      totals: {
+        amount: 0,
+        cost: 0,
+        margin: 0,
+        marginTenthsOfPercent: null,
+        salesWithoutCost: 0,
+        amountWithoutCost: 0,
+      },
     };
 
     expect(marginReportSchema.parse(empty)).toEqual(empty);
@@ -136,8 +147,13 @@ describe("marginReportSchema", () => {
     ["a cost with decimals", { rows: [{ ...report.rows[1], cost: 1.5 }] }],
     ["a margin with decimals", { rows: [{ ...report.rows[1], margin: 1.5 }] }],
     [
-      "a negative count of incomplete sales",
-      { rows: [{ ...report.rows[1], incompleteSales: -1 }] },
+      "a negative count of sales without cost",
+      { rows: [{ ...report.rows[1], salesWithoutCost: -1 }] },
+    ],
+    ["a negative amount without cost", { rows: [{ ...report.rows[1], amountWithoutCost: -1 }] }],
+    [
+      "a total amount without cost with decimals",
+      { totals: { ...report.totals, amountWithoutCost: 1.5 } },
     ],
     [
       "a margin percentage with decimals",
@@ -147,7 +163,7 @@ describe("marginReportSchema", () => {
       "a total margin percentage that is not a number",
       { totals: { ...report.totals, marginTenthsOfPercent: "1" } },
     ],
-    ["a total missing its incomplete sales", { totals: { amount: 1, cost: 0, margin: 1 } }],
+    ["a total missing its sales without cost", { totals: { amount: 1, cost: 0, margin: 1 } }],
     ["a total that is not a number", { totals: { ...report.totals, margin: "1" } }],
     [
       "a range bound that is not a calendar day",

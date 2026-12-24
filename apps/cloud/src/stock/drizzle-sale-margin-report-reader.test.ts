@@ -644,7 +644,8 @@ describe("DrizzleSaleMarginReportReader with returns", () => {
       cost: 5_000,
       margin: 5_000,
       marginTenthsOfPercent: 500,
-      incompleteSales: 0,
+      salesWithoutCost: 0,
+      amountWithoutCost: 0,
     });
     expect(ofDiscarded.totals).toEqual(ofRestocked.totals);
   });
@@ -735,7 +736,8 @@ describe("DrizzleSaleMarginReportReader with returns", () => {
         cost: 10_000,
         margin: 10_000,
         marginTenthsOfPercent: 500,
-        incompleteSales: 0,
+        salesWithoutCost: 0,
+        amountWithoutCost: 0,
       });
       expect(ofExchanged.totals).toEqual(ofUntouched.totals);
     },
@@ -829,7 +831,8 @@ describe("DrizzleSaleMarginReportReader with a lot whose cost was corrected", ()
       amount: 100_000,
       cost: 4 * 5_000 + 6 * 9_000,
       margin: 100_000 - 74_000,
-      incompleteSales: 0,
+      salesWithoutCost: 0,
+      amountWithoutCost: 0,
     });
   });
 
@@ -900,6 +903,6 @@ describe("DrizzleSaleMarginReportReader with a lot whose cost was corrected", ()
         saleOccurredAt: SOLD_BEFORE,
       }),
     ]);
-    expect(report.totals).toMatchObject({ cost: 0, incompleteSales: 0 });
+    expect(report.totals).toMatchObject({ cost: 0, salesWithoutCost: 0 });
   });
 });
