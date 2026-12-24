@@ -499,8 +499,8 @@ describe("marginReport", () => {
     ]);
 
     expect(report.rows.map((row) => [row.salesWithoutCost, row.amountWithoutCost])).toEqual([
-      [1, 200],
       [1, 100],
+      [1, 200],
     ]);
     expect(report.totals).toMatchObject({ salesWithoutCost: 1, amountWithoutCost: 300 });
   });
