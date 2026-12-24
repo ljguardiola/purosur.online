@@ -537,12 +537,14 @@ test("downloads a spreadsheet of the categories shown, with the applied register
   expect(summary.get("B5")?.value).toBe("Por categoría");
   expect(summary.get("B6")?.value).toBe("10000");
   expect(summary.get("B9")?.value).toBe("0.33");
-  expect(summary.get("B10")?.value).toBe("2");
+  expect(summary.get("B10")?.value).toBe("3");
+  expect(summary.get("B11")?.value).toBe("620");
   const categories = file.sheet(1);
   expect(categories.get("A2")?.value).toBe("Almacén › Dulces");
-  expect(categories.get("E2")?.value).toBe("1600");
+  expect(categories.get("F2")?.value).toBe("1600");
   expect(categories.get("D3")?.value).toBe("2");
-  expect(categories.get("F2")?.value).toBe("0.39");
+  expect(categories.get("E3")?.value).toBe("500");
+  expect(categories.get("G2")?.value).toBe("0.39");
 });
 
 test("downloads every row of the report, not only the page on screen", async () => {
