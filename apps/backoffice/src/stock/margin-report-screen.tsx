@@ -52,11 +52,11 @@ const SCREEN_TITLE = REPORT_VIEW_TITLES["margin"];
 
 const labelOrder = textOrder(marginRowLabel);
 
-function incompleteSalesText(sales: number): string {
-  return plural(sales, {
-    one: "Costo incompleto · 1 venta",
-    other: `Costo incompleto · ${formatNumber(sales)} ventas`,
-  });
+function salesWithoutCostText(sales: number, amount: number): string {
+  return `${plural(sales, {
+    one: "1 venta sin costo",
+    other: `${formatNumber(sales)} ventas sin costo`,
+  })} · ${formatCents(amount)}`;
 }
 
 function marginPercentOrder(a: MarginRow, b: MarginRow): number {
@@ -85,8 +85,10 @@ function marginColumns(group: MarginReportBody["group"]) {
       render: (row: MarginRow) => (
         <div className="flex flex-col items-end gap-1">
           {formatCents(row.cost)}
-          {row.incompleteSales > 0 ? (
-            <Tag tone="warning">{incompleteSalesText(row.incompleteSales)}</Tag>
+          {row.salesWithoutCost > 0 ? (
+            <Tag tone="warning">
+              {salesWithoutCostText(row.salesWithoutCost, row.amountWithoutCost)}
+            </Tag>
           ) : null}
         </div>
       ),
@@ -217,15 +219,15 @@ export function MarginReportScreen({
               )}
             </Card>
           </div>
-          {shown && shown.totals.incompleteSales > 0 ? (
+          {shown && shown.totals.salesWithoutCost > 0 ? (
             <InlineNotice
               tone="warning"
               icon={<TriangleAlert />}
-              title={plural(shown.totals.incompleteSales, {
-                one: "1 venta tiene el costo incompleto",
-                other: `${formatNumber(shown.totals.incompleteSales)} ventas tienen el costo incompleto`,
-              })}
-              description="El margen incluye esas ventas con el costo conocido solamente."
+              title={salesWithoutCostText(
+                shown.totals.salesWithoutCost,
+                shown.totals.amountWithoutCost,
+              )}
+              description="Vendido, Costo y Margen no incluyen esas líneas."
             />
           ) : null}
         </>
