@@ -27,7 +27,8 @@ export const marginReportSchema = z.object({
       cost: cents.nonnegative(),
       margin: cents,
       marginTenthsOfPercent: z.int().nullable(),
-      incompleteSales: count,
+      salesWithoutCost: count,
+      amountWithoutCost: cents.nonnegative(),
     }),
   ),
   totals: z.object({
@@ -35,7 +36,8 @@ export const marginReportSchema = z.object({
     cost: cents.nonnegative(),
     margin: cents,
     marginTenthsOfPercent: z.int().nullable(),
-    incompleteSales: count,
+    salesWithoutCost: count,
+    amountWithoutCost: cents.nonnegative(),
   }),
 });
 

@@ -45,7 +45,8 @@ export interface MarginTotals {
   cost: number;
   margin: number;
   marginTenthsOfPercent: number | null;
-  incompleteSales: number;
+  salesWithoutCost: number;
+  amountWithoutCost: number;
 }
 
 export interface MarginOfGroup extends MarginTotals, ProductBrandAndNetContent {
@@ -81,25 +82,24 @@ function netByLotAndCost(allocations: readonly MarginAllocation[]): LotNet[] {
   return [...lots.values()];
 }
 
-function costOfSales(allocations: readonly MarginAllocation[]): number {
+function knownCostOfSales(allocations: readonly MarginAllocation[]): number | null {
+  const lots = netByLotAndCost(allocations);
+  if (lots.length === 0) {
+    return null;
+  }
   let cost = 0;
-  for (const { net, allocation } of netByLotAndCost(allocations)) {
+  for (const { net, allocation } of lots) {
     const value = lotValueCents({
-      remaining: Math.min(net, 0),
+      remaining: net,
       cost: allocation.cost,
       costIncomplete: isLotCostIncomplete(allocation),
     });
-    cost -= value ?? 0;
+    if (value === null || net > 0) {
+      return null;
+    }
+    cost -= value;
   }
   return cost;
-}
-
-function hasIncompleteCost(allocations: readonly MarginAllocation[]): boolean {
-  const lots = netByLotAndCost(allocations);
-  return (
-    lots.length === 0 ||
-    lots.some(({ net, allocation }) => net > 0 || isLotCostIncomplete(allocation))
-  );
 }
 
 function marginOverAmount(amount: number, cost: number): number | null {
@@ -119,8 +119,8 @@ function rowOrder(a: MarginOfGroup, b: MarginOfGroup): number {
 
 export function marginReport(lines: readonly MarginSaleLine[]): MarginReport {
   const groups = new Map<string | null, MarginOfGroup>();
-  const incompleteSalesOfGroup = new Map<string | null, Set<string>>();
-  const incompleteSales = new Set<string>();
+  const salesWithoutCostOfGroup = new Map<string | null, Set<string>>();
+  const salesWithoutCost = new Set<string>();
   for (const line of lines) {
     const group = groups.get(line.id) ?? {
       id: line.id,
@@ -131,23 +131,29 @@ export function marginReport(lines: readonly MarginSaleLine[]): MarginReport {
       cost: 0,
       margin: 0,
       marginTenthsOfPercent: null,
-      incompleteSales: 0,
+      salesWithoutCost: 0,
+      amountWithoutCost: 0,
     };
-    const amount = group.amount + line.amount;
-    const cost = group.cost + costOfSales(line.allocations);
-    const flagged = incompleteSalesOfGroup.get(line.id) ?? new Set<string>();
-    if (hasIncompleteCost(line.allocations)) {
-      flagged.add(line.saleId);
-      incompleteSales.add(line.saleId);
+    let { amount, cost, amountWithoutCost } = group;
+    const leftOut = salesWithoutCostOfGroup.get(line.id) ?? new Set<string>();
+    const lineCost = knownCostOfSales(line.allocations);
+    if (lineCost === null) {
+      amountWithoutCost += line.amount;
+      leftOut.add(line.saleId);
+      salesWithoutCost.add(line.saleId);
+    } else {
+      amount += line.amount;
+      cost += lineCost;
     }
-    incompleteSalesOfGroup.set(line.id, flagged);
+    salesWithoutCostOfGroup.set(line.id, leftOut);
     groups.set(line.id, {
       ...group,
       amount,
       cost,
       margin: amount - cost,
       marginTenthsOfPercent: marginOverAmount(amount, cost),
-      incompleteSales: flagged.size,
+      salesWithoutCost: leftOut.size,
+      amountWithoutCost,
     });
   }
   const rows = [...groups.values()].sort(rowOrder);
@@ -160,7 +166,8 @@ export function marginReport(lines: readonly MarginSaleLine[]): MarginReport {
       cost,
       margin: amount - cost,
       marginTenthsOfPercent: marginOverAmount(amount, cost),
-      incompleteSales: incompleteSales.size,
+      salesWithoutCost: salesWithoutCost.size,
+      amountWithoutCost: rows.reduce((sum, row) => sum + row.amountWithoutCost, 0),
     },
   };
 }

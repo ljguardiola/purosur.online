@@ -19,7 +19,8 @@ export const categoryMarginReport: MarginReportBody = {
       cost: 250_000,
       margin: 160_000,
       marginTenthsOfPercent: 390,
-      incompleteSales: 0,
+      salesWithoutCost: 0,
+      amountWithoutCost: 0,
     },
     {
       id: FIAMBRES_ID,
@@ -30,7 +31,8 @@ export const categoryMarginReport: MarginReportBody = {
       cost: 180_000,
       margin: 120_000,
       marginTenthsOfPercent: 400,
-      incompleteSales: 2,
+      salesWithoutCost: 2,
+      amountWithoutCost: 50_000,
     },
     {
       id: BEBIDAS_ID,
@@ -41,7 +43,8 @@ export const categoryMarginReport: MarginReportBody = {
       cost: 200_000,
       margin: -10_000,
       marginTenthsOfPercent: -53,
-      incompleteSales: 0,
+      salesWithoutCost: 1,
+      amountWithoutCost: 12_000,
     },
     {
       id: null,
@@ -52,7 +55,8 @@ export const categoryMarginReport: MarginReportBody = {
       cost: 40_000,
       margin: 60_000,
       marginTenthsOfPercent: 600,
-      incompleteSales: 0,
+      salesWithoutCost: 0,
+      amountWithoutCost: 0,
     },
   ],
   totals: {
@@ -60,7 +64,8 @@ export const categoryMarginReport: MarginReportBody = {
     cost: 670_000,
     margin: 330_000,
     marginTenthsOfPercent: 330,
-    incompleteSales: 2,
+    salesWithoutCost: 3,
+    amountWithoutCost: 62_000,
   },
 };
 
@@ -77,7 +82,8 @@ export const productMarginReport: MarginReportBody = {
       cost: 360_000,
       margin: 240_000,
       marginTenthsOfPercent: 400,
-      incompleteSales: 0,
+      salesWithoutCost: 0,
+      amountWithoutCost: 0,
     },
     {
       id: YERBA_ID,
@@ -88,7 +94,8 @@ export const productMarginReport: MarginReportBody = {
       cost: 310_000,
       margin: 90_000,
       marginTenthsOfPercent: 225,
-      incompleteSales: 1,
+      salesWithoutCost: 1,
+      amountWithoutCost: 50_000,
     },
   ],
   totals: {
@@ -96,21 +103,33 @@ export const productMarginReport: MarginReportBody = {
     cost: 670_000,
     margin: 330_000,
     marginTenthsOfPercent: 330,
-    incompleteSales: 1,
+    salesWithoutCost: 1,
+    amountWithoutCost: 50_000,
   },
 };
 
 export const completeMarginReport: MarginReportBody = {
   ...categoryMarginReport,
-  rows: categoryMarginReport.rows.map((row) => ({ ...row, incompleteSales: 0 })),
-  totals: { ...categoryMarginReport.totals, incompleteSales: 0 },
+  rows: categoryMarginReport.rows.map((row) => ({
+    ...row,
+    salesWithoutCost: 0,
+    amountWithoutCost: 0,
+  })),
+  totals: { ...categoryMarginReport.totals, salesWithoutCost: 0, amountWithoutCost: 0 },
 };
 
 export const noMarginReport: MarginReportBody = {
   range: { from: "2026-10-07", to: "2026-10-07", today: "2026-10-07" },
   group: "category",
   rows: [],
-  totals: { amount: 0, cost: 0, margin: 0, marginTenthsOfPercent: null, incompleteSales: 0 },
+  totals: {
+    amount: 0,
+    cost: 0,
+    margin: 0,
+    marginTenthsOfPercent: null,
+    salesWithoutCost: 0,
+    amountWithoutCost: 0,
+  },
 };
 
 export function manyMarginRowsReport(count: number): MarginReportBody {
@@ -123,7 +142,8 @@ export function manyMarginRowsReport(count: number): MarginReportBody {
     cost: (count - index) * 40,
     margin: (count - index) * 60,
     marginTenthsOfPercent: 600,
-    incompleteSales: 0,
+    salesWithoutCost: 0,
+    amountWithoutCost: 0,
   }));
   return {
     range: { from: "2026-10-01", to: "2026-10-07", today: "2026-10-07" },
@@ -134,7 +154,8 @@ export function manyMarginRowsReport(count: number): MarginReportBody {
       cost: rows.reduce((sum, row) => sum + row.cost, 0),
       margin: rows.reduce((sum, row) => sum + row.margin, 0),
       marginTenthsOfPercent: 600,
-      incompleteSales: 0,
+      salesWithoutCost: 0,
+      amountWithoutCost: 0,
     },
   };
 }
@@ -152,7 +173,8 @@ export const unsoldMarginReport: MarginReportBody = {
       cost: 0,
       margin: 0,
       marginTenthsOfPercent: null,
-      incompleteSales: 0,
+      salesWithoutCost: 0,
+      amountWithoutCost: 0,
     },
     {
       id: YERBA_ID,
@@ -163,8 +185,16 @@ export const unsoldMarginReport: MarginReportBody = {
       cost: 50,
       margin: 50,
       marginTenthsOfPercent: 500,
-      incompleteSales: 0,
+      salesWithoutCost: 0,
+      amountWithoutCost: 0,
     },
   ],
-  totals: { amount: 100, cost: 50, margin: 50, marginTenthsOfPercent: 500, incompleteSales: 0 },
+  totals: {
+    amount: 100,
+    cost: 50,
+    margin: 50,
+    marginTenthsOfPercent: 500,
+    salesWithoutCost: 0,
+    amountWithoutCost: 0,
+  },
 };

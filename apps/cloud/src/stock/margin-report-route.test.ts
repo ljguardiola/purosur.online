@@ -144,7 +144,14 @@ describe("GET /reports/margin", () => {
       range: { from: "2026-10-12", to: "2026-10-12", today: "2026-10-12" },
       group: "product",
       rows: [],
-      totals: { amount: 0, cost: 0, margin: 0, marginTenthsOfPercent: null, incompleteSales: 0 },
+      totals: {
+        amount: 0,
+        cost: 0,
+        margin: 0,
+        marginTenthsOfPercent: null,
+        salesWithoutCost: 0,
+        amountWithoutCost: 0,
+      },
     });
   });
 
@@ -179,7 +186,8 @@ describe("GET /reports/margin", () => {
           cost: 10_000,
           margin: 10_000,
           marginTenthsOfPercent: 500,
-          incompleteSales: 0,
+          salesWithoutCost: 0,
+          amountWithoutCost: 0,
         },
       ],
       totals: {
@@ -187,12 +195,13 @@ describe("GET /reports/margin", () => {
         cost: 10_000,
         margin: 10_000,
         marginTenthsOfPercent: 500,
-        incompleteSales: 0,
+        salesWithoutCost: 0,
+        amountWithoutCost: 0,
       },
     });
   });
 
-  it("answers the margin by category with the category's path and flags a sale of an unknown cost", async () => {
+  it("answers the margin by category with the category's path and leaves out a line of an unknown cost", async () => {
     const { headers, locationId, userId } = await signedInWith(db, ["view_reports"], NOW);
     const { productId, categoryId } = await insertProduct(db, { categoryName: "Almacén" });
     const { deviceId } = await insertEnrolledInstallation(db, { now: NOW, registerName: "Caja 1" });
@@ -223,19 +232,21 @@ describe("GET /reports/margin", () => {
           path: ["Almacén"],
           brandName: null,
           netContent: null,
-          amount: 10_000,
+          amount: 0,
           cost: 0,
-          margin: 10_000,
-          marginTenthsOfPercent: 1_000,
-          incompleteSales: 1,
+          margin: 0,
+          marginTenthsOfPercent: null,
+          salesWithoutCost: 1,
+          amountWithoutCost: 10_000,
         },
       ],
       totals: {
-        amount: 10_000,
+        amount: 0,
         cost: 0,
-        margin: 10_000,
-        marginTenthsOfPercent: 1_000,
-        incompleteSales: 1,
+        margin: 0,
+        marginTenthsOfPercent: null,
+        salesWithoutCost: 1,
+        amountWithoutCost: 10_000,
       },
     });
   });
@@ -253,7 +264,8 @@ describe("GET /reports/margin", () => {
       cost: 15_000,
       margin: 15_000,
       marginTenthsOfPercent: 500,
-      incompleteSales: 0,
+      salesWithoutCost: 0,
+      amountWithoutCost: 0,
     });
   });
 });

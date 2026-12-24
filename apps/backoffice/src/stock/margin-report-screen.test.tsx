@@ -186,20 +186,16 @@ test("leaves the percentage of a row that sold nothing empty and orders it below
   expect(rows.elements().at(-1)?.textContent).not.toContain("%");
 });
 
-test("warns how many sales have an incomplete cost and that their margin counts the known cost only", async () => {
+test("shows how many sales have no cost and their amount, apart from the margin", async () => {
   const screen = await renderScreen(createServices());
 
-  await expect.element(screen.getByText("2 ventas tienen el costo incompleto")).toBeVisible();
+  await expect.element(screen.getByText("3 ventas sin costo · $ 620,00")).toBeVisible();
   await expect
-    .element(
-      screen.getByText("El margen incluye esas ventas con el costo conocido solamente.", {
-        exact: true,
-      }),
-    )
+    .element(screen.getByText("Vendido, Costo y Margen no incluyen esas líneas.", { exact: true }))
     .toBeVisible();
 });
 
-test("says 1 venta in the singular when only one sale has an incomplete cost", async () => {
+test("says 1 venta in the singular when only one sale has no cost", async () => {
   const services = createServices();
   vi.mocked(services.fetchMarginReport).mockResolvedValue({
     kind: "ok",
@@ -210,17 +206,22 @@ test("says 1 venta in the singular when only one sale has an incomplete cost", a
     filters: marginReportFilters.parse({ group: "product" }),
   });
 
-  await expect.element(screen.getByText("1 venta tiene el costo incompleto")).toBeVisible();
+  await expect.element(screen.getByText("1 venta sin costo · $ 500,00").first()).toBeVisible();
 });
 
-test("flags only the rows with sales of incomplete cost", async () => {
+test("flags only the rows with sales without cost, with their amount", async () => {
   const screen = await renderScreen(createServices());
 
   const table = screen.getByRole("table");
   await expect
-    .element(table.getByRole("row", { name: /Fiambres/ }).getByText("Costo incompleto · 2 ventas"))
+    .element(
+      table.getByRole("row", { name: /Fiambres/ }).getByText("2 ventas sin costo · $ 500,00"),
+    )
     .toBeVisible();
-  expect(screen.getByText(/Costo incompleto/).elements()).toHaveLength(1);
+  await expect
+    .element(table.getByRole("row", { name: /Bebidas/ }).getByText("1 venta sin costo · $ 120,00"))
+    .toBeVisible();
+  expect(table.getByText(/sin costo/).elements()).toHaveLength(2);
 });
 
 test("shows no warning when every sale has its cost", async () => {
@@ -233,7 +234,7 @@ test("shows no warning when every sale has its cost", async () => {
   const screen = await renderScreen(services);
   await expect.element(screen.getByText("$ 3.300,00")).toBeVisible();
 
-  expect(screen.getByText(/costo incompleto/i).query()).toBeNull();
+  expect(screen.getByText(/sin costo/).query()).toBeNull();
 });
 
 test("opens on the category with the biggest amount first", async () => {
@@ -378,7 +379,7 @@ test("names each product with its brand and net content when grouped by product"
   await expect.element(table.getByRole("columnheader", { name: "Producto" })).toBeVisible();
   const yerba = table.getByRole("row", { name: /Yerba mate Hoja Alta 1 kg/ });
   await expect.element(yerba.getByText("$ 900,00")).toBeVisible();
-  await expect.element(yerba.getByText("Costo incompleto · 1 venta")).toBeVisible();
+  await expect.element(yerba.getByText("1 venta sin costo · $ 500,00")).toBeVisible();
 });
 
 test("keeps the previous rows, marked as updating, while another grouping loads", async () => {
@@ -407,7 +408,7 @@ test("shows placeholders while the report loads", async () => {
     .toHaveAttribute("aria-busy", "true");
   await expect.element(screen.getByText("Vendido", { exact: true }).first()).toBeVisible();
   expect(screen.getByText("$ 10.000,00").query()).toBeNull();
-  expect(screen.getByText(/costo incompleto/i).query()).toBeNull();
+  expect(screen.getByText(/sin costo/).query()).toBeNull();
 });
 
 test("says there are no sales in the period when there are none", async () => {
@@ -536,12 +537,14 @@ test("downloads a spreadsheet of the categories shown, with the applied register
   expect(summary.get("B5")?.value).toBe("Por categoría");
   expect(summary.get("B6")?.value).toBe("10000");
   expect(summary.get("B9")?.value).toBe("0.33");
-  expect(summary.get("B10")?.value).toBe("2");
+  expect(summary.get("B10")?.value).toBe("3");
+  expect(summary.get("B11")?.value).toBe("620");
   const categories = file.sheet(1);
   expect(categories.get("A2")?.value).toBe("Almacén › Dulces");
-  expect(categories.get("E2")?.value).toBe("1600");
+  expect(categories.get("F2")?.value).toBe("1600");
   expect(categories.get("D3")?.value).toBe("2");
-  expect(categories.get("F2")?.value).toBe("0.39");
+  expect(categories.get("E3")?.value).toBe("500");
+  expect(categories.get("G2")?.value).toBe("0.39");
 });
 
 test("downloads every row of the report, not only the page on screen", async () => {
